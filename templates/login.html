@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Login - LibRecom{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="glass-card auth-card">
+        <div class="auth-header">
+            <h2>Selamat Datang</h2>
+            <p>Masuk untuk menemukan buku favorit Anda selanjutnya</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="form-group">
+                <label for="username" class="form-label">Nama Pengguna</label>
+                <input type="text" id="username" name="username" class="form-control" required autocomplete="username">
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">Kata Sandi</label>
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Masuk</button>
+        </form>
+        
+        <p class="text-center mt-4" style="color: var(--text-secondary); font-size: 0.9rem;">
+            Belum punya akun? <a href="{{ url_for('auth.register') }}">Daftar di sini</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

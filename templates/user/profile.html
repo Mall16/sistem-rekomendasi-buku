@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Profil - LibRecom{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2>Profil Saya</h2>
+    <p style="color: var(--text-secondary);">Informasi akun dan aktivitas Anda.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+    <!-- Info Akun -->
+    <div class="glass-panel" style="padding: 2rem;">
+        <h3 style="margin-bottom: 1.5rem; color: var(--primary-color);">Informasi Akun</h3>
+        <div style="display: grid; grid-template-columns: auto 1fr; gap: 1rem 2rem;">
+            <strong style="color: var(--text-secondary);">Username</strong>
+            <span>{{ current_user.username }}</span>
+            
+            <strong style="color: var(--text-secondary);">Email</strong>
+            <span>{{ current_user.email }}</span>
+            
+            <strong style="color: var(--text-secondary);">Bergabung Sejak</strong>
+            <span>{{ current_user.created_at.strftime('%d %B %Y') }}</span>
+        </div>
+    </div>
+
+    <!-- Statistik -->
+    <div class="glass-panel" style="padding: 2rem;">
+        <h3 style="margin-bottom: 1.5rem; color: var(--primary-color);">Aktivitas</h3>
+        <div class="metrics-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="glass-card metric-card" style="padding: 1.5rem; text-align: center;">
+                <h4 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Wishlist</h4>
+                <div style="font-size: 2.5rem; font-weight: 700; color: var(--primary-color); margin-top: 0.5rem;">{{ total_wishlist }}</div>
+            </div>
+            <div class="glass-card metric-card" style="padding: 1.5rem; text-align: center;">
+                <h4 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Rating</h4>
+                <div style="font-size: 2.5rem; font-weight: 700; color: var(--warning-color); margin-top: 0.5rem;">{{ total_ratings }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

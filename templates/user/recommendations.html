@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Rekomendasi - LibRecom{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2>Rekomendasi Untuk Anda</h2>
+    <p style="color: var(--text-secondary);">Buku-buku yang disesuaikan dengan preferensi bacaan Anda.</p>
+</div>
+
+{% if current_user.is_authenticated %}
+    {% if recommended_books %}
+
+        <div class="book-grid">
+            {% for book in recommended_books %}
+            <a href="{{ url_for('user.book_detail', book_id=book.id) }}" class="glass-card book-card" style="text-decoration: none; color: inherit; height: 100%;">
+                <div style="position: relative; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+                    <img src="{{ book.image_url_l or url_for('static', filename='images/placeholder.png') }}" alt="{{ book.title }}" class="book-cover" onerror="this.src='https://via.placeholder.com/200x300?text=No+Cover'">
+                    <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #f59e0b; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; backdrop-filter: blur(4px);">
+                        ★ {{ book.average_rating or '0.0' }}
+                    </div>
+                </div>
+                <div class="book-info">
+                    <span style="font-size: 0.7rem; padding: 0.2rem 0.6rem; background: rgba(0, 62, 41, 0.08); color: var(--primary-color); border-radius: 12px; align-self: flex-start; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">{{ book.genre or 'Lainnya' }}</span>
+                    <h4 class="book-title" title="{{ book.title }}">{{ book.title }}</h4>
+                    <p class="book-author" style="margin-top: auto; margin-bottom: 0;">{{ book.author }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-panel text-center" style="padding: 4rem;">
+            <h3 style="color: var(--text-secondary); margin-bottom: 1rem;">Data belum cukup</h3>
+            <p>Kami memerlukan lebih banyak data dari Anda untuk menghasilkan rekomendasi menggunakan Content-Based Filtering.</p>
+            <p style="margin-bottom: 1.5rem;">Silakan tambahkan buku ke Wishlist atau berikan Rating tinggi pada buku yang Anda sukai.</p>
+            <a href="{{ url_for('user.books') }}" class="btn btn-primary mt-4">Jelajahi Buku</a>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="glass-panel text-center" style="padding: 4rem;">
+        <h3 style="color: var(--text-secondary); margin-bottom: 1rem;">Anda belum masuk</h3>
+        <p>Silakan masuk terlebih dahulu untuk mendapatkan rekomendasi yang dipersonalisasi.</p>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary mt-4">Masuk</a>
+    </div>
+{% endif %}
+{% endblock %}

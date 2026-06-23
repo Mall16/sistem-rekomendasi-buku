@@ -1,0 +1,109 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Evaluasi Model - LibRecom{% endblock %}
+
+{% block header_title %}Evaluasi Model Rekomendasi{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <p style="color: var(--text-secondary);">Pengukuran performa model Content-Based Filtering dengan metode TF-IDF & Cosine Similarity.</p>
+</div>
+
+{% if not is_trained %}
+<div class="glass-panel" style="padding: 3rem; text-align: center;">
+    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.4;"><i class="fas fa-exclamation-triangle"></i></div>
+    <h3 style="margin-bottom: 0.75rem; color: var(--danger-color);">Model Belum Dilatih</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem; max-width: 400px; margin-left: auto; margin-right: auto;">
+        Sistem belum bisa dievaluasi karena matriks TF-IDF belum terbentuk. 
+        Silakan latih model terlebih dahulu di menu Dataset.
+    </p>
+    <a href="{{ url_for('admin.dataset') }}" class="btn btn-primary">Ke Halaman Dataset</a>
+</div>
+
+{% elif not metrics %}
+<div class="glass-panel" style="padding: 3rem; text-align: center;">
+    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.4;"><i class="fas fa-info-circle"></i></div>
+    <h3 style="margin-bottom: 0.75rem; color: var(--warning-color);">Data Tidak Cukup</h3>
+    <p style="color: var(--text-secondary); max-width: 400px; margin-left: auto; margin-right: auto;">
+        Model sudah dilatih, namun data buku tidak cukup untuk dievaluasi.
+        Pastikan dataset memiliki banyak buku dengan genre yang beragam.
+    </p>
+</div>
+
+{% else %}
+<!-- Ringkasan Evaluasi -->
+<div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <div style="width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.1rem;">
+            <i class="fas fa-chart-bar"></i>
+        </div>
+        <div>
+            <h3 style="margin: 0; font-size: 1.15rem;">Hasil Evaluasi</h3>
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.85rem;">
+                Diuji terhadap <strong>{{ metrics.samples }} buku</strong> &bull; Top-10 Recommendations &bull; Berbasis kesamaan genre
+            </p>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+        <!-- Accuracy -->
+        <div style="background: var(--surface-color); border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Accuracy</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #8b5cf6; line-height: 1;">{{ "%.2f"|format(metrics.accuracy) }}<span style="font-size: 1rem; font-weight: 600;">%</span></div>
+        </div>
+        <!-- Precision -->
+        <div style="background: var(--surface-color); border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Precision</div>
+            <div style="font-size: 2rem; font-weight: 800; color: var(--primary-color); line-height: 1;">{{ "%.2f"|format(metrics.precision) }}<span style="font-size: 1rem; font-weight: 600;">%</span></div>
+        </div>
+        <!-- Recall -->
+        <div style="background: var(--surface-color); border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Recall</div>
+            <div style="font-size: 2rem; font-weight: 800; color: var(--warning-color); line-height: 1;">{{ "%.2f"|format(metrics.recall) }}<span style="font-size: 1rem; font-weight: 600;">%</span></div>
+        </div>
+        <!-- F1-Score -->
+        <div style="background: var(--surface-color); border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">F1-Score</div>
+            <div style="font-size: 2rem; font-weight: 800; color: var(--success-color); line-height: 1;">{{ "%.2f"|format(metrics.f1_score) }}<span style="font-size: 1rem; font-weight: 600;">%</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- Keterangan -->
+<div class="glass-panel" style="padding: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <div style="width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--primary-color), #059669); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.1rem;">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <h3 style="margin: 0; font-size: 1.15rem;">Keterangan Metrik</h3>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <div style="padding: 1rem; background: var(--surface-color); border-radius: 10px; border: 1px solid var(--surface-border);">
+            <div style="font-weight: 700; margin-bottom: 0.5rem; color: #8b5cf6;">Accuracy</div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0; line-height: 1.6;">
+                Persentase ketepatan rekomendasi secara keseluruhan. Dalam konteks Top-N Recommendation, nilainya ekuivalen dengan Precision.
+            </p>
+        </div>
+        <div style="padding: 1rem; background: var(--surface-color); border-radius: 10px; border: 1px solid var(--surface-border);">
+            <div style="font-weight: 700; margin-bottom: 0.5rem; color: var(--primary-color);">Precision</div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0; line-height: 1.6;">
+                Dari 10 buku yang direkomendasikan, berapa persen yang benar-benar relevan (genre sama). Semakin tinggi semakin baik.
+            </p>
+        </div>
+        <div style="padding: 1rem; background: var(--surface-color); border-radius: 10px; border: 1px solid var(--surface-border);">
+            <div style="font-weight: 700; margin-bottom: 0.5rem; color: var(--warning-color);">Recall</div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0; line-height: 1.6;">
+                Dari seluruh buku relevan di dataset, berapa persen yang berhasil masuk dalam 10 rekomendasi. Wajar bernilai kecil karena hanya menampilkan 10 dari ratusan buku per genre.
+            </p>
+        </div>
+        <div style="padding: 1rem; background: var(--surface-color); border-radius: 10px; border: 1px solid var(--surface-border);">
+            <div style="font-weight: 700; margin-bottom: 0.5rem; color: var(--success-color);">F1-Score</div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0; line-height: 1.6;">
+                Rata-rata harmonik dari Precision dan Recall. Metrik ini menyeimbangkan keduanya menjadi satu nilai tunggal yang representatif.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

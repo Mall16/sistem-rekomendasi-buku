@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin - LibRecom{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Tambahan styling khusus untuk layout Sidebar Admin agar tidak mengganggu layout utama */
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        .admin-sidebar {
+            width: 260px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid var(--surface-border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 200;
+            transition: transform 0.3s ease;
+        }
+
+        .admin-sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--surface-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .admin-nav {
+            padding: 1.5rem 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .admin-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.85rem 1.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            font-weight: 500;
+        }
+
+        .admin-nav-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .admin-nav-item:hover, .admin-nav-item.active {
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--text-primary);
+            border-left-color: var(--primary-color);
+        }
+
+        .admin-main {
+            flex: 1;
+            margin-left: 260px;
+            padding: 2rem 3rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+            width: calc(100% - 260px);
+            overflow-x: hidden;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .hamburger {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .admin-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(2px);
+            z-index: 150;
+        }
+
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                transform: translateX(-100%);
+            }
+            .admin-sidebar.show {
+                transform: translateX(0);
+            }
+            .admin-main {
+                margin-left: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+            .hamburger {
+                display: block;
+            }
+            .admin-overlay.show {
+                display: block;
+            }
+            .admin-header {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+            .admin-header h2 {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar -->
+        <aside class="admin-sidebar" id="adminSidebar">
+            <div class="admin-sidebar-header">
+                <a href="{{ url_for('user.books') }}" class="admin-sidebar-brand">LibRecom</a>
+                <button class="hamburger d-md-none" id="closeSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="admin-nav">
+                <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <i class="fas fa-tachometer-alt"></i> Dasboard
+                </a>
+                <a href="{{ url_for('admin.manage_books') }}" class="admin-nav-item {% if request.endpoint == 'admin.manage_books' or request.endpoint == 'admin.edit_book' %}active{% endif %}">
+                    <i class="fas fa-book"></i> Kelola Buku
+                </a>
+                <a href="{{ url_for('admin.dataset') }}" class="admin-nav-item {% if request.endpoint == 'admin.dataset' %}active{% endif %}">
+                    <i class="fas fa-database"></i> Dataset
+                </a>
+                <a href="{{ url_for('admin.evaluation') }}" class="admin-nav-item {% if request.endpoint == 'admin.evaluation' %}active{% endif %}">
+                    <i class="fas fa-chart-line"></i> Evaluasi Model
+                </a>
+                <a href="{{ url_for('admin.simulation') }}" class="admin-nav-item {% if request.endpoint == 'admin.simulation' %}active{% endif %}">
+                    <i class="fas fa-calculator"></i> Simulasi Perhitungan
+                </a>
+                <a href="{{ url_for('admin.manage_users') }}" class="admin-nav-item {% if request.endpoint == 'admin.manage_users' %}active{% endif %}">
+                    <i class="fas fa-users"></i> User
+                </a>
+                
+                <div style="flex: 1;"></div>
+                
+
+                <a href="{{ url_for('auth.logout') }}" class="admin-nav-item" style="color: var(--danger-color);">
+                    <i class="fas fa-sign-out-alt"></i> Keluar
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Overlay for mobile -->
+        <div class="admin-overlay" id="adminOverlay"></div>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <header class="admin-header">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <button class="hamburger" id="openSidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2 style="margin: 0;">{% block header_title %}Admin Panel{% endblock %}</h2>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); margin-right: 1rem;">Halo, {{ current_user.username }}</span>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        // Sidebar Toggle Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('adminSidebar');
+            const openBtn = document.getElementById('openSidebar');
+            const closeBtn = document.getElementById('closeSidebar');
+            const overlay = document.getElementById('adminOverlay');
+
+            function toggleSidebar() {
+                sidebar.classList.toggle('show');
+                overlay.classList.toggle('show');
+                // Prevent background scrolling when sidebar is open on mobile
+                if (sidebar.classList.contains('show')) {
+                    document.body.style.overflow = 'hidden';
+                } else {
+                    document.body.style.overflow = '';
+                }
+            }
+
+            openBtn.addEventListener('click', toggleSidebar);
+            closeBtn.addEventListener('click', toggleSidebar);
+            overlay.addEventListener('click', toggleSidebar);
+
+            // Auto-dismiss alerts after 5 seconds
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    alert.style.opacity = '0';
+                    alert.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => {
+                        alert.remove();
+                    }, 500);
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+</html>

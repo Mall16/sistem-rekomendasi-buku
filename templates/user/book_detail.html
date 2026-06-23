@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} - LibRecom{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="padding: 2rem; display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap;">
+    <div style="flex: 0 0 220px; max-width: 250px;">
+        <img src="{{ book.image_url_l }}" alt="{{ book.title }}" class="glass-card"
+            style="width: 100%; border-radius: var(--radius-md);"
+            onerror="this.src='https://via.placeholder.com/300x450?text=No+Cover'">
+    </div>
+
+    <div style="flex: 1; min-width: 0;">
+        <h2 style="font-size: 2rem; margin-bottom: 0.5rem; color: var(--primary-color);">{{ book.title }}</h2>
+        <h4 style="color: var(--text-secondary); margin-bottom: 1.5rem;">oleh {{ book.author }}</h4>
+
+        <div style="display: grid; grid-template-columns: auto 1fr; gap: 1rem 2rem; margin-bottom: 2rem;">
+            <strong style="color: var(--text-secondary);">Kategori</strong>
+            <span>{{ book.genre or '-' }}</span>
+
+            <strong style="color: var(--text-secondary);">Harga</strong>
+            <span style="color: var(--primary-color); font-weight: bold;">{{ book.price or 'Gratis' }}</span>
+
+            <strong style="color: var(--text-secondary);">Rating</strong>
+            <span><span style="color: #f59e0b;">★</span> {{ book.average_rating or '0.0' }}</span>
+
+            <strong style="color: var(--text-secondary);">Tahun</strong>
+            <span>{{ book.year_of_publication or '-' }}</span>
+
+            <strong style="color: var(--text-secondary);">Penerbit</strong>
+            <span>{{ book.publisher or '-' }}</span>
+
+            <strong style="color: var(--text-secondary);">Halaman</strong>
+            <span>{{ book.page_count or '-' }}</span>
+        </div>
+
+        {% if book.book_url %}
+        <div style="margin-bottom: 2rem;">
+            <a href="{{ book.book_url }}" target="_blank" style="color: var(--primary-color); text-decoration: none;">
+                Lihat di Sumber Asli (Google Play Books) &rarr;
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="flex gap-4">
+            {% if current_user.is_authenticated %}
+            <button class="btn btn-primary" onclick="document.getElementById('ratingModal').classList.add('show')">Nilai
+                Buku</button>
+            {% if in_wishlist %}
+            <form action="{{ url_for('user.remove_wishlist', wishlist_id=in_wishlist.id) }}" method="POST">
+                <input type="hidden" name="next" value="{{ url_for('user.book_detail', book_id=book.id) }}">
+                <button type="submit" class="btn btn-outline"
+                    style="color: var(--danger-color); border-color: var(--danger-color);">
+                    <i></i> Hapus dari Wishlist
+                </button>
+            </form>
+            {% else %}
+            <form action="{{ url_for('user.add_wishlist', book_id=book.id) }}" method="POST">
+                <button type="submit" class="btn btn-outline">
+                    <i></i> Tambah ke Wishlist
+                </button>
+            </form>
+            {% endif %}
+            {% else %}
+            <button class="btn btn-primary requires-login">Nilai Buku</button>
+            <button class="btn btn-outline requires-login"><i class="fas fa-heart"></i> Tambah ke Wishlist</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if similar_books %}
+<div style="margin-top: 4rem;">
+    <h3 style="margin-bottom: 1.5rem; color: var(--text-primary);">Buku Serupa (Mirip dengan ini)</h3>
+    <div class="book-grid">
+        {% for s_book in similar_books %}
+        <a href="{{ url_for('user.book_detail', book_id=s_book.id) }}" class="glass-card book-card"
+            style="text-decoration: none; color: inherit; height: 100%;">
+            <div style="position: relative; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+                <img src="{{ s_book.image_url_l or url_for('static', filename='images/placeholder.png') }}"
+                    alt="{{ s_book.title }}" class="book-cover"
+                    onerror="this.src='https://via.placeholder.com/200x300?text=No+Cover'">
+                <div
+                    style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #f59e0b; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; backdrop-filter: blur(4px);">
+                    ★ {{ s_book.average_rating or '0.0' }}
+                </div>
+            </div>
+            <div class="book-info">
+                <span
+                    style="font-size: 0.7rem; padding: 0.2rem 0.6rem; background: rgba(0, 62, 41, 0.08); color: var(--primary-color); border-radius: 12px; align-self: flex-start; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">{{
+                    s_book.genre or 'Lainnya' }}</span>
+                <h4 class="book-title" title="{{ s_book.title }}">{{ s_book.title }}</h4>
+                <p class="book-author" style="margin-top: auto; margin-bottom: 0;">{{ s_book.author }}</p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Login Modal -->
+<div id="loginModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close">&times;</span>
+        <h3 style="margin-bottom: 1rem;">Membutuhkan Login</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Anda harus masuk terlebih dahulu untuk menilai
+            buku atau menambahkannya ke wishlist.</p>
+        <div class="flex gap-4" style="justify-content: center;">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Masuk</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-outline">Daftar</a>
+        </div>
+    </div>
+</div>
+
+<!-- Rating Modal -->
+<div id="ratingModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close"
+            onclick="document.getElementById('ratingModal').classList.remove('show')">&times;</span>
+        <h3 style="margin-bottom: 1rem; color: var(--text-primary);">Berikan Rating Anda</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">Berapa bintang yang Anda berikan untuk buku ini?
+        </p>
+        <form action="{{ url_for('user.rate_book', book_id=book.id) }}" method="POST">
+            <div class="form-group">
+                <select name="rating" class="form-control" required style="font-size: 1.1rem;">
+                    <option value="" disabled selected>Pilih Bintang...</option>
+                    <option value="5">⭐⭐⭐⭐⭐ Sangat Bagus (5)</option>
+                    <option value="4">⭐⭐⭐⭐ Bagus (4)</option>
+                    <option value="3">⭐⭐⭐ Lumayan (3)</option>
+                    <option value="2">⭐⭐ Buruk (2)</option>
+                    <option value="1">⭐ Sangat Buruk (1)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary mt-4" style="width: 100%;">Kirim Rating</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

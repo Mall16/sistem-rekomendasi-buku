@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Beranda - LibRecom{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="glass-panel" style="padding: 3rem 2rem; text-align: center; margin-bottom: 3rem; background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(248,250,252,0.9));">
+        <h1 style="font-size: clamp(1.6rem, 4vw, 3rem); margin-bottom: 1rem; color: var(--primary-color);">
+        Temukan Buku Favorit Anda Selanjutnya
+    </h1>
+    <p style="font-size: 1.2rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto 2rem auto;">
+        Jelajahi ribuan buku dari berbagai genre. Dapatkan rekomendasi yang dipersonalisasi khusus untuk selera membaca Anda.
+    </p>
+    <div class="flex gap-4" style="justify-content: center;">
+        <a href="{{ url_for('user.books') }}" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Jelajahi Semua Buku</a>
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-outline" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Mulai Sekarang</a>
+        {% else %}
+        <a href="{{ url_for('user.recommendations') }}" class="btn btn-outline" style="padding: 0.75rem 2rem; font-size: 1.1rem;">Untuk Anda</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Render Books by Genre -->
+{% if books_by_genre %}
+    {% for genre, books in books_by_genre.items() %}
+    <div class="mb-5">
+        <div class="flex justify-between items-center mb-3">
+            <h3>Top Kategori: {{ genre }}</h3>
+            <a href="{{ url_for('user.books') }}?genre={{ genre }}" class="btn btn-outline" style="font-size: 0.8rem; padding: 0.25rem 0.75rem;">Lihat Lainnya</a>
+        </div>
+        <div class="book-grid">
+            {% for book in books %}
+            <a href="{{ url_for('user.book_detail', book_id=book.id) }}" class="glass-card book-card" style="text-decoration: none; color: inherit; height: 100%;">
+                <div style="position: relative; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+                    <img src="{{ book.image_url_l or url_for('static', filename='images/placeholder.png') }}" alt="{{ book.title }}" class="book-cover" onerror="this.src='https://via.placeholder.com/200x300?text=No+Cover'">
+                    <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #f59e0b; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; backdrop-filter: blur(4px);">
+                        ★ {{ book.average_rating or '0.0' }}
+                    </div>
+                </div>
+                <div class="book-info">
+                    <span style="font-size: 0.7rem; padding: 0.2rem 0.6rem; background: rgba(0, 62, 41, 0.08); color: var(--primary-color); border-radius: 12px; align-self: flex-start; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">{{ book.genre or 'Lainnya' }}</span>
+                    <h4 class="book-title" title="{{ book.title }}">{{ book.title }}</h4>
+                    <p class="book-author" style="margin-top: auto; margin-bottom: 0;">{{ book.author }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <!-- Fallback if no genre data -->
+    <div class="mb-5">
+        <div class="flex justify-between items-center mb-3">
+            <div>
+                <h3>Rekomendasi Populer</h3>
+                <p style="color: var(--text-secondary);">Buku-buku yang paling banyak diminati saat ini.</p>
+            </div>
+            <a href="{{ url_for('user.books') }}" class="btn btn-outline" style="font-size: 0.8rem; padding: 0.25rem 0.75rem;">Lihat Semua</a>
+        </div>
+        
+        {% if recent_books %}
+        <div class="book-grid">
+            {% for book in recent_books %}
+            <a href="{{ url_for('user.book_detail', book_id=book.id) }}" class="glass-card book-card" style="text-decoration: none; color: inherit; height: 100%;">
+                <div style="position: relative; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+                    <img src="{{ book.image_url_l or url_for('static', filename='images/placeholder.png') }}" alt="{{ book.title }}" class="book-cover" onerror="this.src='https://via.placeholder.com/200x300?text=No+Cover'">
+                    <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #f59e0b; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; backdrop-filter: blur(4px);">
+                        ★ {{ book.average_rating or '0.0' }}
+                    </div>
+                </div>
+                <div class="book-info">
+                    <span style="font-size: 0.7rem; padding: 0.2rem 0.6rem; background: rgba(0, 62, 41, 0.08); color: var(--primary-color); border-radius: 12px; align-self: flex-start; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">{{ book.genre or 'Lainnya' }}</span>
+                    <h4 class="book-title" title="{{ book.title }}">{{ book.title }}</h4>
+                    <p class="book-author" style="margin-top: auto; margin-bottom: 0;">{{ book.author }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="glass-panel text-center" style="padding: 3rem;">
+            <p style="color: var(--text-secondary);">Belum ada data buku.</p>
+        </div>
+        {% endif %}
+    </div>
+{% endif %}
+
+
+
+{% endblock %}

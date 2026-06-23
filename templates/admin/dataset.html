@@ -1,0 +1,101 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Manage Dataset - LibRecom{% endblock %}
+
+{% block header_title %}Manajemen Dataset{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <p style="color: var(--text-secondary);">Unggah file CSV untuk buku dan penilaian guna melatih sistem rekomendasi.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr; gap: 2rem;">
+    <!-- Step 1 -->
+    <div class="glass-panel" style="padding: 2rem; border-left: 5px solid var(--primary-color);">
+        <h3 style="margin-bottom: 1rem;">Upload Dataset</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Unggah file mentah (.csv atau .xlsx) untuk disimpan ke database.</p>
+        <form action="{{ url_for('admin.dataset') }}" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <input type="file" name="books_csv" class="form-control" accept=".csv, .xls, .xlsx" required>
+            </div>
+            <button type="submit" class="btn btn-primary mt-4">Upload</button>
+        </form>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="glass-panel" style="padding: 2rem; border-left: 5px solid var(--warning-color);">
+        <h3 style="margin-bottom: 1rem;">Text Pre-Processing</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Bersihkan teks mentah menggunakan Sastrawi (Case Folding, Tokenizing, Stopword Removal, Stemming).</p>
+        <p>Status: 
+            {% if is_preprocessed %}
+                <strong style="color: var(--success-color);">Selesai</strong>
+            {% else %}
+                <strong style="color: var(--danger-color);">Belum Diproses</strong>
+            {% endif %}
+        </p>
+        <form action="{{ url_for('admin.run_preprocessing') }}" method="POST" onsubmit="showLoading('Sedang memproses teks (NLP)...')">
+            <button type="submit" class="btn btn-outline mt-4">Pre-Processing</button>
+        </form>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="glass-panel" style="padding: 2rem; border-left: 5px solid var(--success-color);">
+        <h3 style="margin-bottom: 1rem;">Pelatihan Model (TF-IDF & Cosine Similarity)</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Hitung bobot vektor tiap kata dan ukur jarak kemiripan antar semua buku di database.</p>
+        <p>Status: 
+            {% if is_trained %}
+                <strong style="color: var(--success-color);">Model Siap Digunakan</strong>
+            {% else %}
+                <strong style="color: var(--danger-color);">Menunggu Pelatihan</strong>
+            {% endif %}
+        </p>
+        <form action="{{ url_for('admin.run_training') }}" method="POST" onsubmit="showLoading('Sedang melatih model TF-IDF...')">
+            <button type="submit" class="btn btn-primary mt-4" {% if not is_preprocessed %}disabled{% endif %}>
+                {% if not is_preprocessed %}Pre-Processing Belum Selesai{% else %}Latih Model TF-IDF{% endif %}
+            </button>
+        </form>
+</div>
+
+{% if preprocessing_samples %}
+<div class="glass-panel" style="padding: 2rem; margin-top: 2rem; overflow-x: auto;">
+    <h3 style="margin-bottom: 1rem;">Hasil Preprocessing Text (NLP)</h3>
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--surface-border);">
+                <th style="padding: 1rem; color: var(--text-secondary);">Judul Buku</th>
+                <th style="padding: 1rem; color: var(--text-secondary);">Teks Mentah (Raw Features)</th>
+                <th style="padding: 1rem; color: var(--text-secondary);">Teks Bersih (Preprocessed)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sample in preprocessing_samples %}
+            <tr style="border-bottom: 1px solid var(--surface-border);">
+                <td style="padding: 1rem; vertical-align: top;"><strong>{{ sample.title }}</strong></td>
+                <td style="padding: 1rem; vertical-align: top; color: var(--text-secondary); font-size: 0.9rem;">{{ sample.raw }}</td>
+                <td style="padding: 1rem; vertical-align: top; color: var(--primary-color); font-size: 0.9rem;">{{ sample.clean }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 15, 25, 0.9); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; backdrop-filter: blur(5px);">
+    <div style="width: 60px; height: 60px; border: 5px solid rgba(255,255,255,0.1); border-top-color: var(--primary-color); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1.5rem;"></div>
+    <h3 id="loadingText" style="color: white; margin: 0; font-family: 'Space Grotesk', sans-serif;">Sedang Memproses...</h3>
+    <p style="color: var(--text-secondary); margin-top: 0.5rem;">Mohon tunggu, proses ini memakan waktu beberapa saat tergantung jumlah data.</p>
+</div>
+
+<style>
+@keyframes spin { 100% { transform: rotate(360deg); } }
+</style>
+
+<script>
+function showLoading(text) {
+    document.getElementById('loadingText').innerText = text;
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+</script>
+
+{% endblock %}

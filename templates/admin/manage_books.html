@@ -1,0 +1,314 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Manage Books - LibRecom{% endblock %}
+
+{% block header_title %}Kelola Buku{% endblock %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-4" style="gap: 1rem;">
+    <div>
+        <p style="color: var(--text-secondary);">Lihat, cari, filter, dan urutkan semua buku di dalam database secara dinamis.</p>
+    </div>
+    <a href="{{ url_for('admin.dataset') }}" class="btn btn-primary" style="white-space: nowrap;">
+        <i class="fas fa-database" style="margin-right: 0.5rem;"></i> Tambah Buku via Dataset
+    </a>
+</div>
+
+<!-- Control Panel: Filter, Sort, Limit, & Search -->
+<div class="glass-panel" style="padding: 1.5rem; margin-bottom: 1.5rem; border-radius: var(--radius-md);">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; align-items: flex-end;">
+        <!-- Search Input -->
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-weight: 500; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
+                <i class="fas fa-search" style="color: var(--primary-color);"></i> Cari Judul / Penulis
+            </label>
+            <input type="text" id="searchBooks" class="form-control" placeholder="Ketik kata kunci pencarian...">
+        </div>
+
+        <!-- Genre Filter -->
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-weight: 500; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
+                <i class="fas fa-tags" style="color: var(--primary-color);"></i> Filter Genre
+            </label>
+            <select id="filterGenre" class="form-control">
+                <option value="">Semua Genre</option>
+            </select>
+        </div>
+
+        <!-- Sort -->
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-weight: 500; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
+                <i class="fas fa-sort-amount-down" style="color: var(--primary-color);"></i> Urutkan
+            </label>
+            <select id="sortBooks" class="form-control">
+                <option value="default">Buku Pertama (Default)</option>
+                <option value="title_asc">Judul (A - Z)</option>
+                <option value="title_desc">Judul (Z - A)</option>
+                <option value="rating_desc">Rating Tertinggi ★</option>
+                <option value="rating_asc">Rating Terendah ★</option>
+            </select>
+        </div>
+
+        <!-- Limit per Page -->
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-weight: 500; display: flex; align-items: center; gap: 0.35rem; color: var(--text-primary);">
+                <i class="fas fa-list-ol" style="color: var(--primary-color);"></i> Baris per Halaman
+            </label>
+            <select id="limitBooks" class="form-control">
+                <option value="10" selected>10 Data</option>
+                <option value="25">25 Data</option>
+                <option value="50">50 Data</option>
+                <option value="100">100 Data</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="glass-panel table-container" style="padding: 0; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--glass-shadow);">
+    <table id="booksTable" style="margin: 0; border: none; width: 100%;">
+        <thead>
+            <tr style="background: rgba(0, 62, 41, 0.04);">
+                <th style="width: 70px; text-align: center; font-weight: 600;">No</th>
+                <th style="min-width: 250px; font-weight: 600;">Judul Buku</th>
+                <th style="min-width: 150px; font-weight: 600;">Penulis</th>
+                <th style="min-width: 120px; font-weight: 600;">Genre</th>
+                <th style="width: 110px; text-align: center; font-weight: 600;">Rating</th>
+                <th style="width: 160px; text-align: center; font-weight: 600;">Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="booksTableBody">
+            <!-- Rendered Dynamically via JS -->
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination Panel -->
+<div id="paginationControls" class="flex justify-between items-center mt-4" style="gap: 1rem; color: var(--text-secondary); padding: 0.5rem 0.25rem;">
+    <div id="paginationInfo" style="font-size: 0.9rem; font-weight: 500;">
+        Menampilkan 0-0 dari 0 data
+    </div>
+    <div style="display: flex; gap: 0.5rem; align-items: center;" id="paginationButtons">
+        <!-- Rendered Dynamically via JS -->
+    </div>
+</div>
+
+<script>
+    // Load database books into JS memory
+    const books = [
+        {% for book in books %}
+        {
+            no: {{ loop.index }},
+            id: {{ book.id }},
+            title: {{ book.title|tojson }},
+            author: {{ book.author|tojson }},
+            genre: {{ (book.genre or 'Lainnya')|tojson }},
+            rating: {{ (book.average_rating or 0.0) }},
+            detailUrl: "{{ url_for('user.book_detail', book_id=book.id) }}",
+            deleteUrl: "{{ url_for('admin.delete_book', book_id=book.id) }}"
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    let currentPage = 1;
+    let currentLimit = 10;
+    let filteredBooks = [...books];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. Dapatkan daftar genre unik secara dinamis dari data buku
+        const genreSelect = document.getElementById('filterGenre');
+        const genres = [...new Set(books.map(b => b.genre))].sort();
+        
+        genres.forEach(g => {
+            const opt = document.createElement('option');
+            opt.value = g;
+            opt.textContent = g;
+            genreSelect.appendChild(opt);
+        });
+
+        // 2. Hubungkan Event Listener
+        document.getElementById('searchBooks').addEventListener('input', applyFiltersAndRender);
+        document.getElementById('filterGenre').addEventListener('change', applyFiltersAndRender);
+        document.getElementById('sortBooks').addEventListener('change', applyFiltersAndRender);
+        document.getElementById('limitBooks').addEventListener('change', (e) => {
+            currentLimit = parseInt(e.target.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // 3. Render Pertama Kali
+        applyFiltersAndRender();
+    });
+
+    function applyFiltersAndRender() {
+        const searchInput = document.getElementById('searchBooks').value.toLowerCase().trim();
+        const selectedGenre = document.getElementById('filterGenre').value;
+        const selectedSort = document.getElementById('sortBooks').value;
+
+        // A. Proses Filter
+        filteredBooks = books.filter(book => {
+            const matchesSearch = book.title.toLowerCase().includes(searchInput) || 
+                                 book.author.toLowerCase().includes(searchInput);
+            const matchesGenre = selectedGenre === "" || book.genre === selectedGenre;
+            return matchesSearch && matchesGenre;
+        });
+
+        // B. Proses Sort
+        if (selectedSort === 'title_asc') {
+            filteredBooks.sort((a, b) => a.title.localeCompare(b.title, 'id'));
+        } else if (selectedSort === 'title_desc') {
+            filteredBooks.sort((a, b) => b.title.localeCompare(a.title, 'id'));
+        } else if (selectedSort === 'rating_desc') {
+            filteredBooks.sort((a, b) => b.rating - a.rating);
+        } else if (selectedSort === 'rating_asc') {
+            filteredBooks.sort((a, b) => a.rating - b.rating);
+        } else {
+            // Default
+            filteredBooks.sort((a, b) => a.no - b.no);
+        }
+
+        currentPage = 1; // Kembali ke halaman awal
+        renderTable();
+    }
+
+    function renderTable() {
+        const tableBody = document.getElementById('booksTableBody');
+        tableBody.innerHTML = '';
+
+        if (filteredBooks.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center" style="padding: 3rem; color: var(--text-secondary);">
+                        <i class="fas fa-folder-open" style="font-size: 2.2rem; margin-bottom: 0.75rem; display: block; opacity: 0.4; color: var(--primary-color);"></i>
+                        Tidak ada buku yang sesuai dengan kriteria filter.
+                    </td>
+                </tr>
+            `;
+            updatePaginationInfo(0, 0, 0, 1);
+            return;
+        }
+
+        const totalItems = filteredBooks.length;
+        const totalPages = Math.ceil(totalItems / currentLimit);
+
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIndex = (currentPage - 1) * currentLimit;
+        const endIndex = Math.min(startIndex + currentLimit, totalItems);
+        const paginatedData = filteredBooks.slice(startIndex, endIndex);
+
+        paginatedData.forEach((book, idx) => {
+            const tr = document.createElement('tr');
+            const showNo = startIndex + idx + 1;
+
+            tr.innerHTML = `
+                <td style="text-align: center; font-size: 0.85rem; color: var(--text-secondary);">${showNo}</td>
+                <td><strong>${escapeHTML(book.title)}</strong></td>
+                <td>${escapeHTML(book.author)}</td>
+                <td>
+                    <span style="font-size: 0.8rem; padding: 0.15rem 0.5rem; background: rgba(0, 62, 41, 0.06); color: var(--primary-color); border-radius: 4px; font-weight: 500;">
+                        ${escapeHTML(book.genre)}
+                    </span>
+                </td>
+                <td style="text-align: center; font-weight: 600; color: var(--warning-color);">★ ${book.rating.toFixed(1)}</td>
+                <td style="text-align: center;">
+                    <div style="display: flex; gap: 0.35rem; justify-content: center; flex-wrap: wrap;">
+                        <a href="${book.detailUrl}" class="btn btn-primary" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; text-decoration: none;" target="_blank">Lihat</a>
+                        <form action="${book.deleteUrl}" method="POST" style="display: inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus buku ini? Semua data rating dan wishlist terkait juga akan dihapus.');">
+                            <button type="submit" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; color: var(--danger-color); border-color: var(--danger-color);">Hapus</button>
+                        </form>
+                    </div>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        });
+
+        updatePaginationInfo(startIndex + 1, endIndex, totalItems, totalPages);
+    }
+
+    function updatePaginationInfo(start, end, total, totalPages) {
+        const info = document.getElementById('paginationInfo');
+        const buttonsContainer = document.getElementById('paginationButtons');
+        buttonsContainer.innerHTML = '';
+
+        if (total === 0) {
+            info.textContent = 'Menampilkan 0-0 dari 0 data';
+            return;
+        }
+
+        info.textContent = `Menampilkan ${start}-${end} dari ${total} data`;
+
+        // Tombol Sebelumnya
+        const prevBtn = document.createElement('button');
+        prevBtn.className = 'btn btn-outline';
+        prevBtn.style.padding = '0.35rem 0.65rem';
+        prevBtn.style.fontSize = '0.8rem';
+        prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prevBtn.disabled = currentPage === 1;
+        prevBtn.style.opacity = currentPage === 1 ? '0.4' : '1';
+        prevBtn.style.cursor = currentPage === 1 ? 'not-allowed' : 'pointer';
+        prevBtn.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+            }
+        });
+        buttonsContainer.appendChild(prevBtn);
+
+        // Halaman Angka
+        const maxPagesToShow = 5;
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+
+        if (endPage - startPage + 1 < maxPagesToShow) {
+            startPage = Math.max(1, endPage - maxPagesToShow + 1);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            const pageBtn = document.createElement('button');
+            pageBtn.style.padding = '0.35rem 0.65rem';
+            pageBtn.style.fontSize = '0.8rem';
+            pageBtn.textContent = i;
+
+            if (i === currentPage) {
+                pageBtn.className = 'btn btn-primary';
+                pageBtn.style.pointerEvents = 'none';
+            } else {
+                pageBtn.className = 'btn btn-outline';
+                pageBtn.addEventListener('click', () => {
+                    currentPage = i;
+                    renderTable();
+                });
+            }
+            buttonsContainer.appendChild(pageBtn);
+        }
+
+        // Tombol Selanjutnya
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'btn btn-outline';
+        nextBtn.style.padding = '0.35rem 0.65rem';
+        nextBtn.style.fontSize = '0.8rem';
+        nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        nextBtn.disabled = currentPage === totalPages;
+        nextBtn.style.opacity = currentPage === totalPages ? '0.4' : '1';
+        nextBtn.style.cursor = currentPage === totalPages ? 'not-allowed' : 'pointer';
+        nextBtn.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+            }
+        });
+        buttonsContainer.appendChild(nextBtn);
+    }
+
+    function escapeHTML(str) {
+        if (!str) return '';
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+</script>
+{% endblock %}

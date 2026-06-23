@@ -1,0 +1,35 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Admin Dashboard - LibRecom{% endblock %}
+
+{% block header_title %}Dashboard Admin{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <p style="color: var(--text-secondary);">Kelola pengguna, buku, dan dataset rekomendasi.</p>
+</div>
+
+<div class="metrics-grid">
+    <div class="glass-card metric-card">
+        <h3>Total Pengguna</h3>
+        <div class="value">{{ total_users }}</div>
+    </div>
+    <div class="glass-card metric-card">
+        <h3>Total Buku</h3>
+        <div class="value">{{ total_books }}</div>
+    </div>
+    <div class="glass-card metric-card">
+        <h3>Total Penilaian</h3>
+        <div class="value">{{ total_ratings }}</div>
+    </div>
+</div>
+
+<div class="glass-panel" style="padding: 2rem;">
+    <h3>Aksi Cepat</h3>
+    <div class="flex gap-4 mt-4">
+        <a href="{{ url_for('admin.dataset') }}" class="btn btn-primary">Unggah Dataset</a>
+        <a href="{{ url_for('admin.manage_books') }}" class="btn btn-outline">Kelola Buku</a>
+        <a href="{{ url_for('admin.manage_users') }}" class="btn btn-outline">Kelola Pengguna</a>
+    </div>
+</div>
+{% endblock %}

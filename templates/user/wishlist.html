@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Wishlist - LibRecom{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2>Wishlist Anda</h2>
+    <p style="color: var(--text-secondary);">Buku-buku yang ingin Anda baca nanti.</p>
+</div>
+
+{% if wishlist %}
+    <div class="book-grid">
+        {% for item in wishlist %}
+            <div class="glass-card book-card" style="position: relative; display: flex; flex-direction: column; height: 100%;">
+                <a href="{{ url_for('user.book_detail', book_id=item.book.id) }}" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; flex-grow: 1;">
+                    <div style="position: relative; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;">
+                        <img src="{{ item.book.image_url_l or url_for('static', filename='images/placeholder.png') }}" alt="{{ item.book.title }}" class="book-cover" onerror="this.src='https://via.placeholder.com/200x300?text=No+Cover'">
+                        <div style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #f59e0b; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; backdrop-filter: blur(4px);">
+                            ★ {{ item.book.average_rating or '0.0' }}
+                        </div>
+                    </div>
+                    <div class="book-info" style="flex-grow: 1;">
+                        <span style="font-size: 0.7rem; padding: 0.2rem 0.6rem; background: rgba(0, 62, 41, 0.08); color: var(--primary-color); border-radius: 12px; align-self: flex-start; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">{{ item.book.genre or 'Lainnya' }}</span>
+                        <h4 class="book-title" title="{{ item.book.title }}">{{ item.book.title }}</h4>
+                        <p class="book-author" style="margin-top: auto; margin-bottom: 0;">{{ item.book.author }}</p>
+                    </div>
+                </a>
+                <div style="padding: 0.75rem 1rem 1rem 1rem;">
+                    <form action="{{ url_for('user.remove_wishlist', wishlist_id=item.id) }}" method="POST" style="margin: 0;">
+                        <button type="submit" class="btn btn-outline" style="width: 100%; padding: 0.5rem; color: var(--danger-color); border-color: var(--danger-color); font-size: 0.85rem;" onclick="return confirm('Hapus buku ini dari wishlist Anda?');">
+                            <i></i> Hapus dari Wishlist
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-panel text-center" style="padding: 3rem;">
+        <h3 style="color: var(--text-secondary);">Wishlist Anda kosong</h3>
+        <p>Jelajahi perpustakaan kami dan tambahkan buku yang ingin Anda baca nanti.</p>
+        <a href="{{ url_for('user.books') }}" class="btn btn-primary mt-4">Lihat Daftar Buku</a>
+    </div>
+{% endif %}
+{% endblock %}

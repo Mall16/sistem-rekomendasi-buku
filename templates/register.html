@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Register - LibRecom{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="glass-card auth-card">
+        <div class="auth-header">
+            <h2>Buat Akun</h2>
+            <p>Bergabung dengan komunitas pembaca kami</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <div class="form-group">
+                <label for="username" class="form-label">Nama Pengguna</label>
+                <input type="text" id="username" name="username" class="form-control" required autocomplete="username">
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" name="email" class="form-control" required autocomplete="email">
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">Kata Sandi</label>
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="new-password">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Daftar</button>
+        </form>
+        
+        <p class="text-center mt-4" style="color: var(--text-secondary); font-size: 0.9rem;">
+            Sudah punya akun? <a href="{{ url_for('auth.login') }}">Masuk di sini</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Simulasi Perhitungan - LibRecom{% endblock %}
+
+{% block header_title %}Simulasi Perhitungan (TF-IDF & Cosine Similarity){% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <p style="color: var(--text-secondary);">Fitur ini digunakan untuk melihat secara detail bagaimana nilai matematika dihasilkan (berguna untuk pembuktian / lampiran skripsi).</p>
+</div>
+
+{% if not is_trained %}
+<div class="glass-panel" style="padding: 2rem; border-left: 5px solid var(--danger-color); text-align: center;">
+    <h3 style="margin-bottom: 1rem; color: var(--danger-color);">Model Belum Dilatih</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+        Anda harus melakukan pre-processing dan melatih model terlebih dahulu di halaman Dataset.
+    </p>
+</div>
+{% else %}
+
+<div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+    <form action="{{ url_for('admin.simulation') }}" method="POST" style="display: flex; gap: 1rem; align-items: flex-end;">
+        <div style="flex: 1;">
+            <label class="form-label">Pilih Buku Target atau Ketik Kata Kunci</label>
+            <input type="text" name="search_query" id="bookSearchInput" list="bookDatalist" class="form-control" style="width: 100%;" 
+                   placeholder="-- Ketik Kata Kunci / Pilih Judul Buku --" autocomplete="off" required
+                   {% if search_query %}value="{{ search_query }}"{% elif results and results.target_book.genre %}value="{{ results.target_book.title }} ({{ results.target_book.genre }})"{% elif results %}value="{{ results.target_book.title }}"{% endif %}>
+            <datalist id="bookDatalist">
+                {% for book in all_books %}
+                    <option data-id="{{ book.id }}" value="{{ book.title }} ({{ book.genre or 'Tanpa Kategori' }})"></option>
+                {% endfor %}
+            </datalist>
+            <input type="hidden" name="target_book_id" id="targetBookId" {% if target_book_id %}value="{{ target_book_id }}"{% endif %}>
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">Simulasikan</button>
+    </form>
+</div>
+
+{% if results %}
+    <h3 style="margin-bottom: 1rem; color: var(--primary-color);">Hasil Simulasi Perhitungan</h3>
+    
+    <!-- 1. Matriks TF-IDF -->
+    <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-th" style="color: var(--primary-color);"></i> 
+            1. Matriks TF-IDF (Target & Rekomendasi)
+        </h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+            Tabel di bawah ini menampilkan matriks vektor TF-IDF dari buku target dan buku yang direkomendasikan. Kolom mewakili 10 fitur (kata dasar) terkuat dari buku target.
+        </p>
+        <div style="background: rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 1rem; overflow-x: auto;">
+            <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.85rem; white-space: nowrap;">
+                <thead>
+                    <tr>
+                        <th style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border); color: var(--text-secondary);">Buku</th>
+                        <th style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border); color: var(--text-secondary);">Genre</th>
+                        {% for feature in results.matrix_features %}
+                        <th style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border); text-align: center; color: var(--primary-color);">{{ feature }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in results.matrix_rows %}
+                    <tr {% if loop.first %}style="background: rgba(16, 185, 129, 0.1);"{% endif %}>
+                        <td style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border); max-width: 200px; overflow: hidden; text-overflow: ellipsis;" title="{{ row.title }}">
+                            {% if loop.first %}<strong>(Target) {{ row.title }}</strong>{% else %}{{ row.title }}{% endif %}
+                        </td>
+                        <td style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border);">{{ row.genre }}</td>
+                        {% for w in row.weights %}
+                        <td style="padding: 0.5rem; border-bottom: 1px solid var(--surface-border); text-align: center; font-family: monospace;">{{ "%.8f"|format(w) }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 2. Top 10 Rekomendasi -->
+    <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-list-ol" style="color: var(--warning-color);"></i> 
+            2. Top 10 Rekomendasi
+        </h4>
+        <div style="background: rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 1rem; overflow-x: auto;">
+            <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                <thead>
+                    <tr>
+                        <th style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border); color: var(--text-secondary);">No</th>
+                        <th style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border); color: var(--text-secondary);">Judul Buku</th>
+                        <th style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border); text-align: right; color: var(--text-secondary);">Nilai Similarity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sim in results.similarities %}
+                    <tr>
+                        <td style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border);">{{ loop.index }}</td>
+                        <td style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border); color: var(--primary-color); font-weight: 500;">{{ sim.book_title }}</td>
+                        <td style="padding: 0.75rem; border-bottom: 1px solid var(--surface-border); text-align: right; font-family: monospace; color: var(--warning-color);">{{ "%.6f"|format(sim.score) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; padding: 1rem; color: var(--text-secondary);">Tidak ada kemiripan yang ditemukan.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+{% endif %}
+
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('bookSearchInput');
+    const hiddenInput = document.getElementById('targetBookId');
+    const datalist = document.getElementById('bookDatalist');
+    const form = searchInput.closest('form');
+
+    // Update hidden input when user selects from datalist
+    searchInput.addEventListener('input', function(e) {
+        hiddenInput.value = ''; // Reset
+        const val = this.value;
+        const options = datalist.options;
+        for (let i = 0; i < options.length; i++) {
+            if (options[i].value === val) {
+                hiddenInput.value = options[i].getAttribute('data-id');
+                break;
+            }
+        }
+    });
+});
+</script>
+
+{% endblock %}
